@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero slim"><h1>⭐ Feedback</h1><div>Ratings and comments, with AI mood detection (English).</div></section>
+<div class="stats">
+  <div class="card stat"><b>😊 {{ moods.Positive }}</b><span>Positive comments</span></div>
+  <div class="card stat"><b>😐 {{ moods.Neutral }}</b><span>Neutral comments</span></div>
+  <div class="card stat"><b>☹️ {{ moods.Negative }}</b><span>Negative comments</span></div>
+</div>
+<div class="grid">
+  {% for e in events %}
+  <div class="card reveal"><h3>{{ e.title }}</h3>
+    <div class="stat"><b>{{ e.average }} ★</b><span>{{ e.ratings|length }} ratings</span></div>
+    {% for n in e.stars %}<div class="row"><span class="muted">{{ 5 - loop.index0 }}★</span><div class="bar grow"><i style="width:{{ n * 100 // e.ratings|length }}%"></i></div><span class="muted">{{ n }}</span></div>{% endfor %}
+    {% for c in e.comments %}<p><span class="tag {{ 'ok' if c.mood == 'Positive' else 'bad' if c.mood == 'Negative' else 'no' }}">{{ c.mood }}</span> {{ c.text }}</p>{% endfor %}
+  </div>
+  {% else %}<p>No feedback yet. Students can rate an event from their pass after check-in.</p>{% endfor %}
+</div>
+{% endblock %}

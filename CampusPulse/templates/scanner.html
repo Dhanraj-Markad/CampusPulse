@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="grid">
+  <div class="card">
+    <h2>QR check-in</h2>
+    <p><a class="btn" href="{{ url_for('door') }}">🚪 Open door mode (entry and exit)</a></p>
+    <label for="event">Event</label>
+    <select id="event">
+      <option value="">Any event</option>
+      {% for e in events %}<option value="{{ e.event_id }}">{{ e.title }} ({{ e.event_date.strftime('%d %b') }})</option>{% endfor %}
+    </select>
+    <label for="by">Volunteer name</label><input id="by" value="{{ user_name }}">
+    <div id="reader" class="gap"></div>
+    <label for="manual">Or type the pass code</label>
+    <div class="row"><input id="manual" placeholder="EVT-1-..."><button class="btn" id="go">Check in</button></div>
+  </div>
+  <div class="card">
+    <h3>Status</h3>
+    <div id="status" class="flash">Waiting for a scan...</div>
+    <h3>This session: <span id="count">0</span> checked in</h3>
+    <ul id="log"></ul>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let last = "", lastTime = 0, count = 0;
+
+async function checkIn(token) {
+  if (!token) return;
+  const box = $("status");
+  try {
+    const res = await fetch("/api/checkin", {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "X-CSRF-Token": "{{ csrf_token() }}"},
+      body: JSON.stringify({qr_token: token, event_id: $("event").value, scanned_by: $("by").value})
+    });
+    const data = await res.json();
+    box.className = "flash " + data.status;
+    box.textContent = data.message;
+    if (data.status === "success") {
+      $("count").textContent = ++count;
+      const li = document.createElement("li");
+      li.textContent = data.message + " (" + data.event + ")";
+      $("log").prepend(li);
+      $("manual").value = "";
+    }
+  } catch (err) {
+    box.className = "flash danger";
+    box.textContent = "Could not check in. Refresh the page and log in again.";
+  }
+}
+$("go").onclick = () => checkIn($("manual").value.trim());
+$("manual").addEventListener("keydown", e => { if (e.key === "Enter") $("go").click(); });
+
+if (window.Html5QrcodeScanner) {
+  new Html5QrcodeScanner("reader", {fps: 10, qrbox: 220}).render(text => {
+    if (text === last && Date.now() - lastTime < 4000) return;
+    last = text; lastTime = Date.now();
+    checkIn(text);
+  });
+} else {
+  $("reader").textContent = "Camera scanner needs internet. You can still type the pass code.";
+}
+</script>
+{% endblock %}

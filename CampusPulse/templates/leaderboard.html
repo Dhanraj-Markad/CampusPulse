@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero slim"><h1>🏆 Leaderboard</h1><div>Most active students and departments.</div></section>
+<div class="grid">
+  {% for d in depts %}<div class="card stat reveal"><b data-count="{{ d.attended }}">{{ d.attended }}</b><span>{{ d.dept }} attendances of {{ d.registered }} registrations</span>
+    <div class="bar"><i style="width:{{ d.attended * 100 // d.registered }}%"></i></div></div>{% endfor %}
+</div>
+<div class="card gap table"><table><tr><th>Rank</th><th>Name</th><th>Roll No</th><th>Department</th><th>Attended</th><th>Registered</th></tr>
+  {% for s in top %}<tr><td>{{ ['🥇','🥈','🥉'][loop.index0] if loop.index <= 3 else loop.index }}</td><td>{{ s.name }}</td><td>{{ s.roll }}</td><td>{{ s.dept }}</td><td>{{ s.attended }}</td><td>{{ s.registered }}</td></tr>
+  {% else %}<tr><td colspan="6">No attendance yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}

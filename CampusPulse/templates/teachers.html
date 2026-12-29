@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>➕ Add a teacher</h2>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="add">
+    <label for="n">Teacher's name</label><input id="n" name="full_name" maxlength="80" required>
+    <label for="u">Username (letters, numbers, dot)</label><input id="u" name="username" maxlength="50" required autocomplete="off">
+    <label for="p">Password (at least 8 characters)</label><input id="p" type="password" name="password" minlength="8" required autocomplete="new-password">
+    <p><button class="btn">Add teacher</button></p>
+  </form>
+</div>
+<div class="card gap table"><table>
+  <tr><th>Name</th><th>Username</th><th>New password</th><th>Remove</th></tr>
+  {% for t in teachers %}
+  <tr><td>{{ t.full_name }}</td><td>{{ t.username }}</td>
+    <td><form method="post" class="row"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reset"><input type="hidden" name="username" value="{{ t.username }}">
+      <input type="password" name="password" minlength="8" required aria-label="New password" autocomplete="new-password" style="width:180px"><button class="btn small">Reset and unlock</button></form></td>
+    <td><form method="post" onsubmit="return confirm('Remove this teacher?')"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="remove"><input type="hidden" name="username" value="{{ t.username }}"><button class="btn small red">Remove</button></form></td></tr>
+  {% else %}<tr><td colspan="4">No teachers added yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

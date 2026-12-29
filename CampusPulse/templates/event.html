@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="grid">
+  <div class="card">
+    <span class="tag">{{ e.event_type }}</span>
+    <h1>{{ e.title }}</h1>
+    <p>📅 {{ e.event_date.strftime('%d %B %Y') }}<br>⏰ {{ e.start_time.strftime('%I:%M %p') }}<br>🏁 Ends {{ e.end_date.strftime('%d %B %Y') }}, {{ e.end_time.strftime('%I:%M %p') }}<br>📍 {{ e.venue }}<br>🏛 {{ e.organizing_dept }}</p>
+    <p>{{ e.description }}</p>
+    <p><b>{{ seats_left }}</b> of {{ e.max_capacity }} seats left</p>
+  </div>
+  <div class="card">
+    {% if closed %}<h3>Registration is closed</h3>
+    {% elif not seats_left %}<h3>This event is full</h3>
+    {% else %}
+    <h3>Register</h3>
+    {% if e.dept_only %}<div class="flash warning">Only {{ e.organizing_dept }} students can register.</div>{% endif %}
+    <form method="post">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label for="roll">Roll number</label><input id="roll" name="roll_no" maxlength="30" required>
+      <label for="name">Full name</label><input id="name" name="full_name" maxlength="120" required>
+      <label for="mail">Email</label><input id="mail" type="email" name="email" maxlength="150" required>
+      <label for="dept">Department</label>
+      <select id="dept" name="department">{% for d in departments %}<option>{{ d }}</option>{% endfor %}</select>
+      <label for="sem">Semester</label>
+      <select id="sem" name="semester">{% for n in range(1, 9) %}<option>{{ n }}</option>{% endfor %}</select>
+      <p><button class="btn">Get my QR pass</button></p>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

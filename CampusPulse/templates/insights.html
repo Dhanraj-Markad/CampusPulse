@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero slim"><h1>🤖 AI Insights</h1><div>What needs your attention, and what works best.</div></section>
+{% if a.sample %}<div class="flash warning">Past results include <b>SAMPLE</b> (made-up) students. Do not present them as real findings.</div>{% endif %}
+
+<h2>Coming events</h2>
+<div class="grid">
+  {% for c in a.cards %}
+  <div class="card"><h3>{{ c.title }}</h3>
+    <div class="muted">{{ c.date.strftime('%d %b %Y') }} · {{ c.state|title }}</div>
+    <div class="bar"><i style="width:{{ [c.filled, 100]|min }}%"></i></div>
+    <div><b>{{ c.registered }}</b> of {{ c.seats }} seats · about <b>{{ c.expected }}</b> expected to come</div>
+    <p class="muted">{{ c.tip }}</p></div>
+  {% else %}<p class="muted">No upcoming or ongoing events.</p>{% endfor %}
+</div>
+
+<div class="card gap table"><h3>Most likely to miss (send a reminder)</h3>
+  <table><tr><th>Student</th><th>Event</th><th>Chance of coming</th><th>Past record</th><th></th></tr>
+    {% for p in a.people %}<tr><td>{{ p.name }} ({{ p.roll_no }})</td><td>{{ p.title }}</td><td>{{ p.chance }}%</td><td>{{ p.why }}</td>
+      <td><form method="post" action="{{ url_for('remind', reg_id=p.reg_id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button class="btn small" {{ 'disabled' if not mail_on }}>Remind</button></form></td></tr>
+    {% else %}<tr><td colspan="5" class="muted">Nobody to remind.</td></tr>{% endfor %}</table>
+  {% if a.demo %}<p class="muted">Practice mode: the chance is learned from made-up practice data until there are 60 real records from 3 finished events (now {{ a.real_rows }}).</p>{% endif %}</div>
+
+<h2>What works best so far</h2>
+<div class="grid">
+  {% for p in a.patterns %}
+  <div class="card"><h3>{{ p.label }}</h3>
+    <p><b>{{ p.best.name }}</b> is best ({{ p.best.rate }}%). <b>{{ p.worst.name }}</b> is weakest ({{ p.worst.rate }}%).</p>
+    {% for i in p['items'] %}<div>{{ i.name }} <span class="muted">{{ i.came }} of {{ i.total }} came</span>
+      <div class="bar"><i style="width:{{ i.rate }}%"></i></div></div>{% endfor %}</div>
+  {% else %}<p class="muted">Needs finished events of different kinds, with at least 5 registrations in each.</p>{% endfor %}
+</div>
+
+<div class="card gap table"><h3>Students who need follow-up (missed their last 2 events)</h3>
+  <table><tr><th>Student</th><th>Department</th><th>Missed</th></tr>
+    {% for p in a.follow_up %}<tr><td>{{ p.name }} ({{ p.roll_no }})</td><td>{{ p.department }}</td><td>{{ p.missed }}</td></tr>
+    {% else %}<tr><td colspan="3" class="muted">Nobody has missed two events in a row.</td></tr>{% endfor %}</table></div>
+{% endblock %}

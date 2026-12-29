@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="hello compact"><h1>Hello, {{ user_name }}</h1><a class="btn" href="{{ url_for('manage_events') }}">+ New event</a></div>
+{% include "_charts.html" %}
+<div class="upcoming">
+  {% for e in open_events[:3] %}
+  <a class="card" href="{{ url_for('records', event=e.event_id) }}"><b>{{ e.title }}</b>
+    <span class="muted">{{ e.event_date.strftime('%d %b') }} · {{ e.registered }} of {{ e.max_capacity }} registered</span></a>
+  {% else %}<p class="muted">No upcoming events.</p>{% endfor %}
+</div>
+{% endblock %}

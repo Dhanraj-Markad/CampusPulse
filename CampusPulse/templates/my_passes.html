@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="narrow">
+  <div class="card">
+    <h2>My passes and certificates</h2>
+    <form method="post">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label for="roll">Roll number</label><input id="roll" name="roll_no" required>
+      <label for="mail">Email</label><input id="mail" type="email" name="email" required>
+      <p><button class="btn">Find</button></p>
+    </form>
+  </div>
+  {% if passes is not none %}
+    {% for p in passes %}
+    <div class="card gap">
+      <span class="tag {{ 'ok' if p.checkin_time else 'no' }}">{{ 'Attended' if p.checkin_time else 'Not checked in' }}</span>
+      <h3>{{ p.title }}</h3>
+      <div class="muted">{{ p.event_date.strftime('%d %b %Y') }} · {{ p.venue }}</div>
+      <p><a class="btn small" href="{{ url_for('ticket', token=p.qr_token) }}">Open pass</a></p>
+    </div>
+    {% else %}<div class="flash warning gap">No registrations found. Check your roll number and email.</div>
+    {% endfor %}
+  {% endif %}
+  {% if suggestions %}
+  <h3 class="gap">✨ Recommended for you</h3>
+  {% for e in suggestions %}
+  <div class="card gap"><span class="tag">{{ e.event_type }}</span><h3>{{ e.title }}</h3>
+    <div class="muted">{{ e.event_date.strftime('%d %b %Y') }} · {{ e.venue }}</div>
+    <p><a class="btn small" href="{{ url_for('event_page', event_id=e.event_id) }}">Register</a></p></div>
+  {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}

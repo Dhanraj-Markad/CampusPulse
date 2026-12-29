@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="narrow">
+  <div class="card">
+    <h2>Verify a certificate</h2>
+    <form method="get" action="{{ url_for('verify') }}">
+      <label for="code">Verification ID</label><input id="code" name="code" value="{{ code }}" required>
+      <p><button class="btn">Verify</button></p>
+    </form>
+  </div>
+  {% if code %}
+    {% if r %}
+    <div class="card gap">
+      <span class="tag ok">✔ Genuine certificate</span>
+      <h3>{{ r.full_name }}</h3>
+      <p>{{ r.roll_no }} · {{ r.department }}<br><b>{{ r.title }}</b><br>{{ r.event_date.strftime('%d %B %Y') }}</p>
+    </div>
+    {% else %}<div class="flash danger gap">No certificate found with this ID.</div>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

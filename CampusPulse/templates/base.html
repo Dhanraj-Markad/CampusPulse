@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CampusPulse</title>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("look") || "light"; } catch (e) { document.documentElement.dataset.theme = "light"; }</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=11) }}">
+</head>
+<body>
+{% set icons = {
+ 'home': 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4', 'my_passes': 'M3 7h18v3a2 2 0 000 4v3H3v-3a2 2 0 000-4zM14 7v10',
+ 'verify': 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5', 'login': 'M15 4h4v16h-4M4 12h11M11 8l4 4-4 4',
+ 'dashboard': 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', 'insights': 'M9 18h6M10 21h4M12 3a6 6 0 00-3 11v1h6v-1a6 6 0 00-3-11z',
+ 'scanner': 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16', 'manage_events': 'M12 5v14M5 12h14', 'students_list': 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 010 6M18 14c2 1 3 3 3 6',
+ 'feedback_board': 'M12 3l2.700 5.700 6.300.900-4.500 4.400 1 6.200-5.500-3-5.500 3 1-6.200L3 9.600l6.300-.900z',
+ 'leaderboard': 'M5 21v-8M12 21V4M19 21v-12', 'teachers': 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-5 4-7 8-7s8 2 8 7',
+ 'change_password': 'M6 11h12v10H6zM8 11V8a4 4 0 018 0v3',
+ 'records': 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4', 'analytics': 'M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6' } %}
+{% macro link(endpoint, text) %}<a href="{{ url_for(endpoint) }}" class="{{ 'on' if request.endpoint == endpoint }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icons[endpoint] }}"/></svg>{{ text }}</a>{% endmacro %}
+<header class="topbar">
+  <button type="button" id="menu" aria-label="Menu">☰</button>
+  <a class="logo" href="/"><i></i><i></i><i></i> CampusPulse</a>
+</header>
+<aside class="side">
+  <a class="logo" href="/"><i></i><i></i><i></i> CampusPulse</a>
+  <nav class="links">
+    {{ link('home', 'Events') }}
+    {{ link('my_passes', 'My Passes') }}
+    {{ link('verify', 'Verify Certificate') }}
+    {% if not is_admin %}{{ link('login', 'Teacher Login') }}{% else %}
+    {% if is_main %}
+    <small>ADMIN PANEL</small>
+    {{ link('dashboard', 'Dashboard') }}
+    {{ link('records', 'Student Records') }}
+    {{ link('manage_events', 'Manage Events') }}
+    {{ link('students_list', 'Students') }}
+    {{ link('teachers', 'Teachers') }}
+    {{ link('insights', 'AI Insights') }}
+    <details {{ 'open' if request.endpoint in ('scanner', 'feedback_board', 'leaderboard') }}><summary>More</summary>
+      {{ link('scanner', 'Scanner') }}
+      {{ link('feedback_board', 'Feedback') }}
+      {{ link('leaderboard', 'Leaderboard') }}
+    </details>
+    {% else %}
+    <small>TEACHER PANEL</small>
+    {{ link('dashboard', 'My Home') }}
+    {{ link('scanner', 'Scanner') }}
+    {{ link('records', 'Student Records') }}
+    {{ link('manage_events', 'Manage Events') }}
+    {{ link('analytics', 'Analytics') }}
+    {{ link('insights', 'AI Insights') }}
+    {{ link('feedback_board', 'Feedback') }}
+    {{ link('leaderboard', 'Leaderboard') }}
+    {{ link('change_password', 'My Password') }}
+    {% endif %}
+    {% endif %}
+  </nav>
+  <div class="side-foot">
+    <button type="button" id="theme" class="btn light">🌓 Dark / Light</button>
+    {% if is_admin %}<form method="post" action="{{ url_for('logout') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn">Logout ({{ user_name }})</button>
+    </form>{% endif %}
+  </div>
+</aside>
+<div class="page">
+<main class="{{ 'wide' if request.endpoint in ('dashboard', 'insights', 'records') }}">
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="flash toast {{ category }}">{{ message }}</div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<footer>{{ college }}</footer>
+</div>
+<script src="{{ url_for('static', filename='app.js', v=11) }}"></script>
+<script>document.querySelector(".page").addEventListener("click", () => document.body.classList.remove("open"));</script>
+</body>
+</html>

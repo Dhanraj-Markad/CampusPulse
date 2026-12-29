@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card narrow">
+  <h2>Teacher login</h2>
+  <p class="muted">Only for teachers and coordinators.</p>
+  {% if not configured %}<div class="flash warning">Add ADMIN_PASSWORD to your .env file, then restart the app.</div>{% endif %}
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label for="u">Username</label><input id="u" name="username" required>
+    <label for="p">Password</label><input id="p" type="password" name="password" required>
+    <p><button class="btn">Log in</button></p>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="hello compact"><div><h1>Hello, {{ user_name }}</h1><span class="muted">Your events for attendance</span></div>
+  <a class="btn" href="{{ url_for('scanner') }}">📷 Open scanner</a></div>
+<div class="grid gap">
+  {% for e in open_events %}
+  <div class="card"><span class="tag {{ 'ok' if e.state == 'ongoing' }}">{{ e.state|title }}</span><h3>{{ e.title }}</h3>
+    <div class="muted">{{ e.event_date.strftime('%d %b %Y') }}, {{ e.start_time.strftime('%I:%M %p') }} · {{ e.venue }}</div>
+    <p><b>{{ e.attended }}</b> present out of <b>{{ e.registered }}</b> registered</p>
+    <div class="bar"><i style="width:{{ e.attended * 100 // [e.registered, 1]|max }}%"></i></div>
+    <a class="btn small light" href="{{ url_for('records', event=e.event_id) }}">See students</a></div>
+  {% else %}<div class="card">No upcoming or ongoing events. <a href="{{ url_for('manage_events') }}">Create one</a></div>{% endfor %}
+</div>
+{% endblock %}

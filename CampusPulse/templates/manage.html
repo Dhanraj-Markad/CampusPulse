@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>{{ 'Edit event' if editing else 'Create event' }}</h2>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label for="t">Title</label><input id="t" name="title" maxlength="180" required value="{{ editing.title if editing }}">
+    <div class="grid">
+      <div><label for="k">Type</label><select id="k" name="event_type">{% for x in event_types %}<option {{ 'selected' if editing and editing.event_type == x }}>{{ x }}</option>{% endfor %}</select></div>
+      <div><label for="o">Department</label><select id="o" name="organizing_dept">{% for x in departments %}<option {{ 'selected' if editing and editing.organizing_dept == x }}>{{ x }}</option>{% endfor %}</select></div>
+      <div><label for="d">Start date</label><input id="d" type="date" name="event_date" required value="{{ editing.event_date if editing }}"></div>
+      <div><label for="s">Start time</label><input id="s" type="time" name="start_time" required value="{{ editing.start_time.strftime('%H:%M') if editing else '10:00' }}"></div>
+      <div><label for="ed">End date</label><input id="ed" type="date" name="end_date" required value="{{ editing.end_date if editing }}"></div>
+      <div><label for="et">End time</label><input id="et" type="time" name="end_time" required value="{{ editing.end_time.strftime('%H:%M') if editing else '17:00' }}"></div>
+      <div><label for="v">Venue</label><input id="v" name="venue" maxlength="120" required value="{{ editing.venue if editing }}"></div>
+      <div><label for="m">Seats</label><input id="m" type="number" min="1" name="max_capacity" required value="{{ editing.max_capacity if editing else 100 }}"></div>
+    </div>
+    <label><input type="checkbox" name="dept_only" value="1" style="width:auto" {{ 'checked' if editing and editing.dept_only }}> Only students of this department can register</label>
+    <br><label><input type="checkbox" name="need_exit" value="1" style="width:auto" {{ 'checked' if not editing or editing.need_exit }}> Exit scan needed for completion certificate</label>
+    <label for="x">Description</label><textarea id="x" name="description" maxlength="500">{{ editing.description if editing }}</textarea>
+    <p><button class="btn">Save event</button> {% if editing %}<a href="{{ url_for('manage_events') }}">Cancel</a>{% endif %}</p>
+  </form>
+</div>
+<div class="card gap table">
+  <table>
+    <tr><th>Event</th><th>Starts</th><th>Ends</th><th>Status</th><th>Registered</th><th>Attended</th><th>Actions</th></tr>
+    {% for e in events %}
+    <tr>
+      <td>{{ e.title }}</td><td>{{ e.event_date.strftime('%d %b') }} {{ e.start_time.strftime('%H:%M') }}</td><td>{{ e.end_date.strftime('%d %b') }} {{ e.end_time.strftime('%H:%M') }}</td><td><span class="tag {{ 'ok' if e.status == 'ongoing' else 'no' if e.status == 'completed' }}">{{ e.status|title }}</span></td>
+      <td>{{ e.registered }} / {{ e.max_capacity }}</td><td>{{ e.attended }}</td>
+      <td class="row">
+        {% if e.status == 'completed' and e.attended %}<form method="post" action="{{ url_for('email_certificates', event_id=e.event_id) }}" onsubmit="return confirm('Email certificates to all students who attended?')"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn small" {{ 'disabled' if not mail_on }}>Email certificates</button></form>{% endif %}
+        <a class="btn small" href="{{ url_for('event_report', event_id=e.event_id) }}">Report</a>
+        <a class="btn small light" href="{{ url_for('manage_events', event_id=e.event_id) }}">Edit</a>
+        <form method="post" action="{{ url_for('delete_event', event_id=e.event_id) }}"
+              onsubmit="return confirm('Delete this event and all its registrations and attendance?')">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn small red">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

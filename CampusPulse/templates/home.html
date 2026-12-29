@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>Campus events, without paper sheets</h1>
+  <div>{{ college }} · Register, scan your QR pass, get your certificate.</div>
+</section>
+<div class="stats">
+  <div class="card stat"><b data-count="{{ totals.events }}">{{ totals.events }}</b><span>Events</span></div>
+  <div class="card stat"><b data-count="{{ totals.registrations }}">{{ totals.registrations }}</b><span>Registrations</span></div>
+  <div class="card stat"><b data-count="{{ totals.attended }}">{{ totals.attended }}</b><span>Check-ins</span></div>
+</div>
+<input id="search" placeholder="Search by name, type or department..." aria-label="Search events">
+<div class="row gap" id="chips"><button type="button" class="chip on" data-type="">All</button>{% for t in event_types %}<button type="button" class="chip" data-type="{{ t }}">{{ t }}</button>{% endfor %}</div>
+{% for key, title in [('ongoing','🔴 Ongoing now'), ('upcoming','📅 Upcoming events'), ('completed','✅ Completed events')] %}
+<h2>{{ title }} <span class="tag no">{{ groups[key]|length }}</span></h2>
+<div class="grid">
+  {% for e in groups[key] %}
+  <article class="card event reveal" data-type="{{ e.event_type }}">
+    <span class="tag">{{ e.event_type }}</span> <span class="tag no">{{ e.organizing_dept }}</span>
+    <h3>{{ e.title }}</h3>
+    <div class="muted">▶ {{ e.event_date.strftime('%d %b %Y') }}, {{ e.start_time.strftime('%I:%M %p') }}<br>🏁 {{ e.end_date.strftime('%d %b %Y') }}, {{ e.end_time.strftime('%I:%M %p') }}<br>📍 {{ e.venue }}</div>
+    {% if key == 'upcoming' %}<div class="countdown" data-when="{{ e.event_date }}T{{ e.start_time.strftime('%H:%M') }}"></div>{% endif %}
+    {% if key == 'completed' %}
+    <p class="muted">{{ e.attended }} of {{ e.registered }} students attended</p>
+    <a class="btn small light" href="{{ url_for('my_passes') }}">Get my certificate</a>
+    {% else %}
+    <div class="bar"><i style="width: {{ [100, e.registered * 100 // [e.max_capacity, 1]|max]|min }}%"></i></div>
+    <div class="row">
+      <span class="muted">{{ [e.max_capacity - e.registered, 0]|max }} seats left</span>
+      <a class="btn small" href="{{ url_for('event_page', event_id=e.event_id) }}">{{ 'Register' if e.registered < e.max_capacity else 'View' }}</a>
+    </div>
+    {% endif %}
+  </article>
+  {% else %}
+  <p class="muted">No {{ key }} events.</p>
+  {% endfor %}
+</div>
+{% endfor %}
+<script>
+let type = "";
+function filterEvents() {
+  const q = document.getElementById("search").value.toLowerCase();
+  document.querySelectorAll(".event").forEach(c =>
+    c.hidden = !(c.textContent.toLowerCase().includes(q) && (!type || c.dataset.type === type)));
+}
+document.getElementById("search").addEventListener("input", filterEvents);
+document.querySelectorAll(".chip").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === b));
+  type = b.dataset.type; filterEvents();
+});
+</script>
+{% endblock %}

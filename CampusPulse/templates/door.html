@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Door mode</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;font-family:"Segoe UI",system-ui,sans-serif;background:#f9f7fd;color:#3b3a55}
+header{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px}
+select,button,a{font:inherit;padding:10px 16px;border-radius:12px;border:1px solid #e0dbf3;background:#fff;color:#3b3a55;text-decoration:none}
+select{flex:1;min-width:170px}
+.mode.on{background:#cfc3f8;border-color:#cfc3f8;font-weight:700}
+#result{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;transition:background .15s;min-height:40vh}
+#icon{font-size:22vmin;line-height:1}
+#message{font-size:clamp(1.3rem,4vmin,2.6rem);font-weight:700;margin-top:12px}
+#result.success{background:#22a861;color:#fff}
+#result.error{background:#d93a49;color:#fff}
+#result.warning{background:#f29b1d;color:#2b1c00}
+#reader{width:min(380px,94vw);margin:0 auto 10px}
+footer{text-align:center;padding:8px;font-size:.9rem}
+</style>
+</head>
+<body>
+<header>
+  <select id="event" aria-label="Event">
+    <option value="">Any event</option>
+    {% for e in events %}<option value="{{ e.event_id }}">{{ e.title }} ({{ e.event_date.strftime('%d %b') }})</option>{% endfor %}
+  </select>
+  <button type="button" class="mode on" data-mode="entry">ENTRY</button>
+  <button type="button" class="mode" data-mode="exit">EXIT</button>
+  <button type="button" id="full">⛶ Full screen</button>
+  <a href="{{ url_for('scanner') }}" onclick="return confirm('Close door mode?')">✕ Close</a>
+</header>
+<div id="result" aria-live="assertive"><div id="icon">📷</div><div id="message">Show your QR pass</div></div>
+<div id="reader"></div>
+<footer><span id="count">0</span> scanned · Camera or USB scanner</footer>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let mode = "entry", count = 0, last = "", lastTime = 0, timer, audio, chain = Promise.resolve();
+
+function beep(status) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+    const tone = (hz, at, long) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = hz; g.gain.value = .3; o.connect(g); g.connect(audio.destination);
+      o.start(audio.currentTime + at); o.stop(audio.currentTime + at + long);
+    };
+    if (status === "success") tone(1200, 0, .18);
+    else if (status === "warning") { tone(700, 0, .12); tone(700, .2, .12); }
+    else tone(220, 0, .6);
+  } catch (e) {}
+}
+// browsers allow sound only after one touch or key press
+document.addEventListener("pointerdown", () => { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {} });
+
+function show(status, message) {
+  $("result").className = status;
+  $("icon").textContent = {success: "✔", warning: "!", error: "✖"}[status];
+  $("message").textContent = message;
+  beep(status);
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    $("result").className = ""; $("icon").textContent = "📷"; $("message").textContent = "Show your QR pass";
+  }, 3500);
+}
+
+async function send(token, scanMode) {
+  try {
+    const res = await fetch("/api/checkin", {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "X-CSRF-Token": "{{ csrf_token() }}"},
+      body: JSON.stringify({qr_token: token, event_id: $("event").value, mode: scanMode, scanned_by: "Door scanner"})
+    });
+    const data = await res.json();
+    show(data.status, data.message);
+    if (data.status === "success") $("count").textContent = ++count;
+  } catch (e) {
+    show("error", "Not saved. Check the connection and log in again.");
+  }
+}
+// scans are sent one after another, so none is lost in a crowd
+const scan = token => { const m = mode; chain = chain.then(() => send(token, m)); };
+
+document.querySelectorAll(".mode").forEach(b => b.onclick = () => {
+  mode = b.dataset.mode; last = "";
+  document.querySelectorAll(".mode").forEach(x => x.classList.toggle("on", x === b));
+  b.blur();
+});
+$("event").onchange = () => $("event").blur();
+$("full").onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); $("full").blur(); };
+
+// A USB scanner works like a very fast keyboard that presses Enter at the end
+let typed = "", typedAt = 0;
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (Date.now() - typedAt > 2000) typed = "";
+  typedAt = Date.now();
+  if (e.key.length === 1) { typed += e.key; e.preventDefault(); }
+  else if (e.key === "Enter" && typed) { e.preventDefault(); scan(typed.trim()); typed = ""; }
+});
+
+if (window.Html5QrcodeScanner) {
+  new Html5QrcodeScanner("reader", {fps: 10, qrbox: 220}).render(text => {
+    if (text === last && Date.now() - lastTime < 5000) return;
+    last = text; lastTime = Date.now();
+    scan(text);
+  });
+} else {
+  $("reader").textContent = "Camera needs internet. A USB scanner still works.";
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>👥 College student list</h2>
+  <p>Upload an Excel or CSV file with the columns <b>roll_no, full_name, email, department, semester</b>. After that, <b>only these students can register</b>. A new upload replaces the old list.</p>
+  <form method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input type="file" name="file" accept=".xlsx,.csv" required>
+    <p class="row"><button class="btn">Upload</button> <a href="{{ url_for('sample_list') }}">Download a sample file</a></p>
+  </form>
+  {% if students %}
+  <form method="post" onsubmit="return confirm('Clear the list? Anyone will be able to register.')">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="clear">
+    <button class="btn red">Clear list ({{ students|length }} students)</button>
+  </form>
+  {% endif %}
+</div>
+{% if students %}
+<div class="card gap table"><table><tr><th>Roll No</th><th>Name</th><th>Email</th><th>Department</th><th>Sem</th></tr>
+  {% for s in students %}<tr><td>{{ s.roll_no }}</td><td>{{ s.full_name }}</td><td>{{ s.email }}</td><td>{{ s.department }}</td><td>{{ s.semester }}</td></tr>{% endfor %}</table></div>
+{% endif %}
+{% endblock %}
